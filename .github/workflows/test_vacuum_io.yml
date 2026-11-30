@@ -1,0 +1,24 @@
+name: Vacuum I/O regression tests
+
+on: [push, pull_request, workflow_dispatch]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install connector dependencies
+        run: |
+          python - <<'PY'
+          import json
+          import subprocess
+          import sys
+          from pathlib import Path
+          manifest = json.loads(Path('custom_components/xiaomi_cloud_map_extractor/manifest.json').read_text())
+          subprocess.check_call([sys.executable, '-m', 'pip', 'install', *manifest['requirements'], 'aiohttp', 'tzlocal', 'protobuf==3.20.3'])
+          PY
+      - name: Verify the event loop stays responsive during vacuum timeouts
+        run: python -m unittest discover -s tests -v
